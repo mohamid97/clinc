@@ -1,0 +1,549 @@
+{
+  "info": {
+    "_postman_id": "f65d3548-3745-4930-ae85-6b85f7ce3142",
+    "name": "Clinic ERP - Completed Phases",
+    "description": "Manual API checks for Users, Clinics, and Access. Seed the system owner first, then set ownerEmail and ownerPassword to match SYSTEM_OWNER_EMAIL and SYSTEM_OWNER_PASSWORD from .env. Set testPassword for temporary test accounts and newOwnerPassword only if testing password changes. Start the Laravel app at baseUrl, run migrations, and run `php artisan access:sync-permissions` before role requests. Run folders in order. The Session lifecycle requests are destructive and should be run individually, not with the Collection Runner.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{ownerToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "01 - Users",
+      "item": [
+        {
+          "name": "Login seeded system owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "auth": { "type": "noauth" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/login",
+            "description": "Uses the account created by the Users module seeder. Login is rate-limited to five attempts per minute."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('System owner login returns 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { const body = pm.response.json(); pm.environment.set('ownerToken', body.token); pm.environment.set('ownerId', body.data.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get my profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Profile returns 200', function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update my profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Owner Updated\",\n  \"phone\": \"+15550001002\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Profile update returns 200', function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change my password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"{{ownerPassword}}\",\n  \"password\": \"{{newOwnerPassword}}\",\n  \"password_confirmation\": \"{{newOwnerPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/me/password",
+            "description": "Updates the environment's ownerPassword after a successful password change. Update SYSTEM_OWNER_PASSWORD in .env too if you want future seeding to retain this password."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Password change returns 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { pm.environment.set('ownerPassword', pm.environment.get('newOwnerPassword')); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register secretary account",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "auth": { "type": "noauth" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Secretary\",\n  \"email\": \"secretary.{{$guid}}@example.test\",\n  \"phone\": \"+15550002001\",\n  \"password\": \"{{testPassword}}\",\n  \"password_confirmation\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/register",
+            "description": "Creates a separate user account; the owner token remains unchanged."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Secretary registration returns 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { const body = pm.response.json(); pm.environment.set('memberUserId', body.data.id); pm.environment.set('memberToken', body.token); pm.environment.set('memberEmail', body.data.email); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register unrelated user for access-boundary check",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "auth": { "type": "noauth" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Unrelated User\",\n  \"email\": \"outsider.{{$guid}}@example.test\",\n  \"password\": \"{{testPassword}}\",\n  \"password_confirmation\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unrelated user registration returns 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.environment.set('outsiderToken', pm.response.json().token); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Clinics",
+      "item": [
+        {
+          "name": "List my clinics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/clinics"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Clinic list returns 200', function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create first clinic",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Clinic {{$timestamp}}\",\n  \"settings\": { \"timezone\": \"UTC\" }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/clinics"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Clinic creation returns 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.environment.set('clinicId', pm.response.json().data.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create second clinic",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Second Clinic {{$timestamp}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/clinics"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Second clinic creation returns 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.environment.set('secondClinicId', pm.response.json().data.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Show first clinic",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}"
+          }
+        },
+        {
+          "name": "Update first clinic",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Clinic Updated\",\n  \"settings\": { \"timezone\": \"America/New_York\" }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Clinic roles and staff",
+      "item": [
+        {
+          "name": "List clinic roles",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/roles"
+          }
+        },
+        {
+          "name": "Create custom role",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Staff Viewer {{$timestamp}}\",\n  \"permissions\": [\"staff.view\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/roles"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Role creation returns 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.environment.set('roleId', pm.response.json().data.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List clinic staff",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/staff"
+          }
+        },
+        {
+          "name": "Attach secretary to first clinic",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": {{memberUserId}}\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/staff"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Attaching staff returns 201', function () { pm.response.to.have.status(201); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign custom role to secretary",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/staff/{{memberUserId}}/roles/{{roleId}}"
+          }
+        },
+        {
+          "name": "Secretary can view staff",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/staff"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Staff viewer is allowed', function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Secretary cannot view roles yet",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/roles"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Missing roles.view permission is forbidden', function () { pm.response.to.have.status(403); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Secretary cannot access second clinic",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}/api/clinics/{{secondClinicId}}/staff"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Non-member clinic access is hidden', function () { pm.response.to.have.status(404); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Grant secretary roles.view permission",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissions\": [\"staff.view\", \"roles.view\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/roles/{{roleId}}"
+          }
+        },
+        {
+          "name": "Secretary can view roles after permission update",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/roles"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Updated permission grants access', function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List roles using X-Clinic-Id",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-Clinic-Id", "value": "{{clinicId}}" }
+            ],
+            "url": "{{baseUrl}}/api/roles"
+          }
+        },
+        {
+          "name": "Unrelated user cannot access clinic staff",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{outsiderToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/staff"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Unrelated account is denied', function () { pm.response.to.have.status(404); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove secretary role",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/staff/{{memberUserId}}/roles/{{roleId}}"
+          }
+        },
+        {
+          "name": "Suspend secretary",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/staff/{{memberUserId}}/suspend",
+            "description": "Run only after completing the member permission checks; suspended users no longer pass active membership authorization."
+          }
+        },
+        {
+          "name": "Detach secretary from first clinic",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/clinics/{{clinicId}}/staff/{{memberUserId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Session lifecycle (run individually)",
+      "description": "Do not run this folder in the Collection Runner. Logout revokes the current token; deactivation disables the owner and revokes all tokens.",
+      "item": [
+        {
+          "name": "Logout owner",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/logout"
+          }
+        },
+        {
+          "name": "Deactivate owner (destructive)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/me",
+            "description": "Disables the owner and deletes all their tokens. Use only with a disposable Postman-created test account."
+          }
+        }
+      ]
+    }
+  ]
+}

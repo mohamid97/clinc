@@ -1,5 +1,8 @@
 <?php
 
+declare(strict_types=1);
+
+use Modules\Users\Models\User;
 use Spatie\Permission\DefaultTeamResolver;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -42,7 +45,7 @@ return [
          * assignToModels, removeFromModels, or syncModels, this model class
          * will be used to resolve those IDs. If null, defaults to the guard's model.
          */
-        'default_model' => null,
+        'default_model' => User::class,
     ],
 
     'table_names' => [

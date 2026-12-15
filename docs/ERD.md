@@ -19,6 +19,7 @@ erDiagram
     string phone
     string password
     boolean is_active
+    boolean is_system_owner
     timestamp last_login_at
     timestamp deleted_at
   }
@@ -63,6 +64,7 @@ erDiagram
 - `clinic_user` unique key: (`clinic_id`, `user_id`). It stores membership and status only, never the role.
 - The role a user holds in a clinic lives in `model_has_roles` (`clinic_id` is the team key).
 - `roles.clinic_id`: default roles are cloned into each clinic when it is created.
-- The clinic owner (`clinics.owner_id`) passes every check in that clinic through `Gate::before`, no role needed.
+- The single system owner is created by the Users module seeder and marked by `users.is_system_owner`; no role or clinic membership is needed for system-wide access.
+- The system owner creates clinics; `clinics.owner_id` records that account as the clinic owner.
 - `model_has_roles.model_type` is always the `User` class in this app.
 - Later modules attach to this: `doctor_schedules.clinic_user_id`, `appointments.clinic_id` and `appointments.doctor_id` (a `clinic_user.id`).

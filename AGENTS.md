@@ -46,7 +46,8 @@ Create modules and classes with `php artisan make:module` and `--module=<name>` 
 - Roles are per clinic. Default role templates are cloned for each clinic.
 - Permissions are global rows; roles and assignments are clinic-scoped.
 - `clinic_user` stores membership and status, never a role.
-- The owner passes every permission check in an owned clinic through `Gate::before`.
+- The single seeded system owner has global access across modules and clinics; they do not need a clinic membership or role.
+- The system owner creates clinics and employee accounts; employee permissions are assigned per clinic.
 - Every request touching clinic data must set the Spatie team ID for the active clinic.
 
 ## Permission and data rules

@@ -12,7 +12,7 @@ The first two modules are the foundation everything else depends on: who the use
 
 | Actor | Description |
 |-------|-------------|
-| Owner | A user who owns one or more clinics. Has every permission inside the clinics they own. May also work in them as a doctor. |
+| System Owner (root admin) | A single account created by the Users module seeder. Has every permission across the system, creates clinics and user accounts, and assigns users roles within each clinic. |
 | Doctor (employee) | Works in specific clinics assigned by the owner. Permissions come from a role. |
 | Secretary | Handles bookings and follow-ups. Can be assigned to one or more clinics. |
 | Other staff | Nurse, accountant, etc. Same model: user + clinic + role. |
@@ -25,6 +25,7 @@ The first two modules are the foundation everything else depends on: who the use
 - **Role**: a named set of permissions, defined per clinic.
 - **Permission**: one allowed action, named `resource.action` (for example `appointments.create`).
 - **Rule of thumb**: permissions are never granted to a user globally. They are granted to a user inside a clinic.
+- **System owner**: the seeded root-admin account is the only global owner. Other users are employees and receive clinic-scoped roles.
 
 ## 4. Scenarios the system must support
 
@@ -44,12 +45,13 @@ Identity and authentication for every person using the system.
 - Register/create user (name, email, phone, password).
 - Authenticate (login, logout, token revoke). API-first with Sanctum (assumption, see open questions).
 - Update profile and change password.
-- Owner can invite or create an employee account, then attach it to clinics (done through Access).
+- The system owner account is provisioned by an idempotent seeder using environment configuration; it is not publicly registered.
+- The system owner can create employee accounts, then attach them to one or more clinics (done through Access).
 - Deactivate a user without deleting history.
-- A user has no role or permission column of their own. Authorization is not part of this module.
+- Employees have no role or permission column of their own. The system owner marker identifies the single global root admin; clinic roles remain in Access.
 
 ### Data (high level)
-`users`: id, name, email (unique), phone, password, is_active, last_login_at, timestamps, soft deletes.
+`users`: id, name, email (unique), phone, password, is_active, is_system_owner, last_login_at, timestamps, soft deletes.
 
 ### Out of scope
 Roles, permissions, clinic membership (Module 2).
@@ -67,9 +69,9 @@ Decide who can do what, inside which clinic.
 ### Functional requirements
 - **Clinics (minimal scope)**: create a clinic with an owner. Creating a clinic also creates its default roles.
 - **Membership**: add or remove a user from a clinic; suspend a membership.
-- **Roles per clinic**: default templates (Doctor, Secretary, Nurse, Accountant) cloned into each new clinic. The owner can edit permissions of a role and create custom roles.
+- **Roles per clinic**: default templates (Doctor, Secretary, Nurse, Accountant) cloned into each new clinic with no permissions initially. The owner can edit permissions of a role and create custom roles.
 - **Assign role**: a member gets one or more roles in a clinic.
-- **Owner override**: the clinic owner passes every permission check in their own clinic.
+- **System owner override**: the seeded system owner passes every permission check across all modules and clinics without a clinic membership or role.
 - **Clinic context**: every authenticated request that touches clinic data carries the active clinic (route prefix or `X-Clinic-Id`). The system verifies membership before anything runs.
 - **Permission catalog**: each module declares its own permissions; a sync command registers them in the database.
 - **Data isolation**: clinic-owned models are scoped by `clinic_id` automatically.
@@ -78,12 +80,13 @@ Decide who can do what, inside which clinic.
 - `clinics`: id, owner_id, name, settings, timestamps.
 - `clinic_user`: clinic_id, user_id, status, joined_at. Unique (clinic_id, user_id).
 - Roles, permissions, and role assignments use the permission package tables, with `clinic_id` as the team key.
-- Owner-as-doctor: when an owner says they work in the clinic, they are also added to `clinic_user` and given the Doctor role, so doctors are queried the same way whether or not they own the clinic.
+- The system owner is not added to `clinic_user` or assigned a role; global access is handled by the system-owner override.
+- Clinics are created by the system owner and store that account in `clinics.owner_id`.
 
 ### Acceptance criteria (maps to section 4)
 - A secretary in clinic A is rejected on any clinic B endpoint.
 - A secretary in both A and B passes checks in both, using the role assigned in each.
-- Owner can perform any action in each owned clinic without holding a role.
+- The system owner can perform any action across the system without holding a role.
 - Changing a role's permissions takes effect on the next request (cache invalidated).
 - Removing a membership revokes access immediately.
 

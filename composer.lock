@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "02f5b9c9ee431cb6509c9ea27d27e54c",
+    "content-hash": "95faba8b86418296f82c7360c339f099",
     "packages": [
         {
             "name": "brick/math",
@@ -2984,6 +2984,109 @@
                 "source": "https://github.com/marc-mabe/php-enum/tree/v4.7.2"
             },
             "time": "2025-09-14T11:18:39+00:00"
+        },
+        {
+            "name": "modules/access",
+            "version": "1.0",
+            "dist": {
+                "type": "path",
+                "url": "app-modules/access",
+                "reference": "0a93fd7f44ddd9ce6b7c4a35a1e10f8ffa416459"
+            },
+            "require": {
+                "modules/clinics": "^1.0",
+                "modules/users": "^1.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Access\\Providers\\AccessServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Access\\": "src/",
+                    "Modules\\Access\\Tests\\": "tests/",
+                    "Modules\\Access\\Database\\Factories\\": "database/factories/",
+                    "Modules\\Access\\Database\\Seeders\\": "database/seeders/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "modules/clinics",
+            "version": "1.0",
+            "dist": {
+                "type": "path",
+                "url": "app-modules/clinics",
+                "reference": "83859d3a27d43a730a53972b804ecc18d861124a"
+            },
+            "require": {
+                "modules/users": "*"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Clinics\\Providers\\ClinicsServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Clinics\\": "src/",
+                    "Modules\\Clinics\\Tests\\": "tests/",
+                    "Modules\\Clinics\\Database\\Factories\\": "database/factories/",
+                    "Modules\\Clinics\\Database\\Seeders\\": "database/seeders/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "modules/users",
+            "version": "1.0",
+            "dist": {
+                "type": "path",
+                "url": "app-modules/users",
+                "reference": "ace03ab19fc421710a194234a44820efeaf92a6e"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Modules\\Users\\Providers\\UsersServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Modules\\Users\\": "src/",
+                    "Modules\\Users\\Tests\\": "tests/",
+                    "Modules\\Users\\Database\\Factories\\": "database/factories/",
+                    "Modules\\Users\\Database\\Seeders\\": "database/seeders/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
         },
         {
             "name": "monolog/monolog",
@@ -10517,5 +10620,5 @@
         "php": "^8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.6.0"
 }

@@ -1,0 +1,26 @@
+{
+	"name": "modules/clinics",
+	"description": "",
+	"type": "library",
+	"version": "1.0",
+	"license": "proprietary",
+	"require": {
+		"modules/users": "*"
+	},
+	"autoload": {
+		"psr-4": {
+			"Modules\\Clinics\\": "src/",
+			"Modules\\Clinics\\Tests\\": "tests/",
+			"Modules\\Clinics\\Database\\Factories\\": "database/factories/",
+			"Modules\\Clinics\\Database\\Seeders\\": "database/seeders/"
+		}
+	},
+	"minimum-stability": "stable",
+	"extra": {
+		"laravel": {
+			"providers": [
+				"Modules\\Clinics\\Providers\\ClinicsServiceProvider"
+			]
+		}
+	}
+}
